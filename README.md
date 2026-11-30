@@ -1,0 +1,110 @@
+# mutation-diff
+
+Compare two PIT XML reports and see what your new tests changed.
+
+一个用 Python 编写的小工具：比较两次 Java PIT 变异测试报告，把新增杀死、仍存活及其他状态变化整理为 Markdown。
+
+第一次使用 Git？可以跟着 [中文入门教程](docs/first-commit-zh.md) 完成运行、理解代码和第一次上传。
+
+## 它解决什么问题？
+
+给 Java 项目补充测试以后，除了看总分，还希望知道：
+
+- 哪些原来没有被杀死的变异体，现在变成了 `KILLED`？
+- 哪些变异体两次都为 `SURVIVED`？
+- 哪些原来为 `KILLED`，现在变成了其他状态？
+- 哪些变异体只出现在其中一份报告里？
+
+## 快速体验
+
+需要 Python 3.10 或以上版本，无需安装第三方依赖，也无需先安装 Java 或 PIT。
+
+在 Windows PowerShell 中，进入项目文件夹后运行：
+
+```powershell
+py -3 mutation_diff.py examples/before.xml examples/after.xml
+```
+
+保存报告：
+
+```powershell
+py -3 mutation_diff.py examples/before.xml examples/after.xml --output reports/comparison.md
+```
+
+macOS / Linux 将 `py -3` 替换为 `python3`。
+
+示例预期结果：
+
+| 项目 | 结果 |
+| --- | ---: |
+| before 变异体总数 | 3 |
+| after 变异体总数 | 3 |
+| before 的 KILLED 数量 | 1 |
+| after 的 KILLED 数量 | 2 |
+| 共同变异体中新增 KILLED | 1 |
+| 两次都为 SURVIVED | 1 |
+| 从 KILLED 变为其他状态 | 0 |
+| 新增 / 消失 | 0 / 0 |
+
+`examples/` 内的 XML 是为演示而手写的测试数据，并非真实项目运行成绩。示例里的 `demo.Calculator` 也不代表仓库包含该 Java 项目。
+
+## 使用自己的 PIT 报告
+
+在你的 Maven 项目中，为已有的 PIT 插件配置启用 XML 输出：
+
+```xml
+<outputFormats>
+    <param>XML</param>
+    <param>HTML</param>
+</outputFormats>
+```
+
+这段配置放在 `pitest-maven` 插件的 `<configuration>` 内，不是完整的 `pom.xml`。具体配置见 [PIT 官方文档](https://pitest.org/quickstart/maven/)。
+
+保留第一次运行生成的 `mutations.xml`，补充测试后再生成第二份，分别传给工具：
+
+```powershell
+py -3 mutation_diff.py path/to/before/mutations.xml path/to/after/mutations.xml --output reports/comparison.md
+```
+
+两次报告应使用**相同的被测源码、编译环境、PIT 版本及配置**，只改变测试。运行工具本身不会执行 Java 测试。
+
+## 比较规则和范围
+
+- 用源文件、类、方法、方法描述、行号、变异算子、指令索引和代码块匹配变异体。状态和杀死该变异体的测试名称不参与身份匹配。
+- “新增杀死”指两次都有的变异体，从非 `KILLED` 状态变成 `KILLED`。只在新报告中出现的变异体单独列为新增。
+- 按 `status` 分类，不把 `detected="true"` 直接视为 `KILLED`。
+- 状态统计与变化清单不等同于 PIT 官方变异分数；当前不计算分数，也不判断等价变异。
+- 修改被测源码、编译器或 PIT 配置可能改变变异体身份，此时新增和消失的项目需要人工判断。
+- 重复的变异体身份、无效 XML、未知状态会报告错误，不静默忽略。
+- 当前版本以小型报告为目标，在内存中读取 XML，尚未验证大型项目表现。
+
+## 项目结构
+
+```text
+mutation-diff/
+├── mutation_diff.py             # 读取、匹配、比较和命令行入口
+├── examples/
+│   ├── before.xml               # 修改测试之前的演示数据
+│   ├── after.xml                # 修改测试之后的演示数据
+│   └── comparison.md            # 运行示例生成的报告
+├── tests/test_mutation_diff.py  # 行为测试
+├── docs/first-commit-zh.md      # 从运行到第一次上传 GitHub
+└── LICENSE                     # MIT
+```
+
+## 运行测试
+
+```powershell
+py -3 -m unittest discover -s tests -v
+```
+
+## 接下来可以改进
+
+- 用真实的 Java 示例项目生成前后两份报告。
+- 按类或状态筛选报告。
+- 根据真实用户反馈改进安装和输出体验。
+
+## License
+
+[MIT](LICENSE)

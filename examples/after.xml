@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Same mutation identities; only the add mutation's status has changed. -->
+<mutations>
+  <mutation detected="true" status="KILLED" numberOfTestsRun="1">
+    <sourceFile>Calculator.java</sourceFile>
+    <mutatedClass>demo.Calculator</mutatedClass>
+    <mutatedMethod>add</mutatedMethod>
+    <methodDescription>(II)I</methodDescription>
+    <lineNumber>8</lineNumber>
+    <mutator>org.pitest.mutationtest.engine.gregor.mutators.MathMutator</mutator>
+    <indexes><index>4</index></indexes>
+    <blocks><block>0</block></blocks>
+    <killingTest>demo.CalculatorTest.testAdd</killingTest>
+    <description>Replaced integer addition with subtraction</description>
+  </mutation>
+  <mutation detected="false" status="SURVIVED" numberOfTestsRun="2">
+    <sourceFile>Calculator.java</sourceFile>
+    <mutatedClass>demo.Calculator</mutatedClass>
+    <mutatedMethod>isPositive</mutatedMethod>
+    <methodDescription>(I)Z</methodDescription>
+    <lineNumber>12</lineNumber>
+    <mutator>org.pitest.mutationtest.engine.gregor.mutators.ConditionalsBoundaryMutator</mutator>
+    <indexes><index>3</index></indexes>
+    <blocks><block>0</block></blocks>
+    <killingTest/>
+    <description>Changed conditional boundary</description>
+  </mutation>
+  <mutation detected="true" status="KILLED" numberOfTestsRun="1">
+    <sourceFile>Calculator.java</sourceFile>
+    <mutatedClass>demo.Calculator</mutatedClass>
+    <mutatedMethod>multiply</mutatedMethod>
+    <methodDescription>(II)I</methodDescription>
+    <lineNumber>16</lineNumber>
+    <mutator>org.pitest.mutationtest.engine.gregor.mutators.MathMutator</mutator>
+    <indexes><index>4</index></indexes>
+    <blocks><block>0</block></blocks>
+    <killingTest>demo.CalculatorTest.testMultiply</killingTest>
+    <description>Replaced integer multiplication with division</description>
+  </mutation>
+</mutations>

@@ -1,0 +1,209 @@
+"""Compare two PIT XML reports made from the same source and PIT configuration."""
+
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+import sys
+from typing import TypeAlias
+import xml.etree.ElementTree as ET
+
+
+STATUSES = (
+    "KILLED", "SURVIVED", "NO_COVERAGE", "TIMED_OUT", "NON_VIABLE",
+    "MEMORY_ERROR", "RUN_ERROR", "STARTED", "NOT_STARTED", "EQUIVALENT",
+)
+MutationKey: TypeAlias = tuple[str, str, str, str, int, str, tuple[int, ...], tuple[int, ...]]
+
+
+@dataclass(frozen=True)
+class Mutation:
+    source_file: str
+    mutated_class: str
+    mutated_method: str
+    method_description: str
+    line_number: int
+    mutator: str
+    indexes: tuple[int, ...]
+    blocks: tuple[int, ...]
+    status: str
+    killing_test: str = ""
+
+    @property
+    def key(self) -> MutationKey:
+        return (
+            self.source_file, self.mutated_class, self.mutated_method,
+            self.method_description, self.line_number, self.mutator,
+            self.indexes, self.blocks,
+        )
+
+
+Report: TypeAlias = dict[MutationKey, Mutation]
+Change: TypeAlias = tuple[Mutation, Mutation]
+
+
+@dataclass(frozen=True)
+class Comparison:
+    before: Report
+    after: Report
+    newly_killed: tuple[Change, ...]
+    regressed: tuple[Change, ...]
+    still_survived: tuple[Change, ...]
+    other_changes: tuple[Change, ...]
+    added: tuple[Mutation, ...]
+    removed: tuple[Mutation, ...]
+
+
+def load_report(path: str | Path) -> Report:
+    """Load a PIT report; reject malformed records and duplicate identities."""
+    path = Path(path)
+    try:
+        root = ET.parse(path).getroot()
+        # Strip namespace prefixes so default XML namespaces work as well.
+        for element in root.iter():
+            element.tag = element.tag.rsplit("}", 1)[-1]
+        if root.tag != "mutations":
+            raise ValueError("expected a <mutations> root element")
+        report: Report = {}
+        for number, element in enumerate(root.findall("mutation"), start=1):
+            def required(name: str) -> str:
+                value = (element.findtext(name) or "").strip()
+                if not value:
+                    raise ValueError(f"mutation {number}: missing <{name}>")
+                return value
+
+            status = element.get("status", "").strip()
+            if status not in STATUSES:
+                raise ValueError(f"mutation {number}: unknown status {status!r}")
+            index_values = element.findall("indexes/index")
+            if not index_values:
+                index_values = element.findall("index")
+            if not index_values:
+                raise ValueError(f"mutation {number}: missing mutation index")
+            try:
+                indexes = tuple(int(value.text or "") for value in index_values)
+                blocks = tuple(int(value.text or "") for value in element.findall("blocks/block"))
+                line_number = int(required("lineNumber"))
+            except ValueError as error:
+                raise ValueError(f"mutation {number}: invalid line number, index or block: {error}") from error
+            mutation = Mutation(
+                source_file=required("sourceFile"),
+                mutated_class=required("mutatedClass"),
+                mutated_method=required("mutatedMethod"),
+                method_description=required("methodDescription"),
+                line_number=line_number,
+                mutator=required("mutator"),
+                indexes=indexes,
+                blocks=blocks,
+                status=status,
+                killing_test=(element.findtext("killingTest") or "").strip(),
+            )
+            if mutation.key in report:
+                raise ValueError(f"mutation {number}: duplicate identity at {mutation.mutated_class}:{line_number}")
+            report[mutation.key] = mutation
+        return report
+    except (ET.ParseError, ValueError) as error:
+        raise ValueError(f"{path}: {error}") from error
+
+
+def compare_reports(before: Report, after: Report) -> Comparison:
+    """Compare only matching identities; keep added/removed mutants separate."""
+    newly_killed, regressed, still_survived, other_changes = [], [], [], []
+    for key in sorted(before.keys() & after.keys()):
+        old, new = before[key], after[key]
+        pair = (old, new)
+        if old.status != "KILLED" and new.status == "KILLED":
+            newly_killed.append(pair)
+        elif old.status == "KILLED" and new.status != "KILLED":
+            regressed.append(pair)
+        elif old.status == new.status == "SURVIVED":
+            still_survived.append(pair)
+        elif old.status != new.status:
+            other_changes.append(pair)
+    return Comparison(
+        before=before, after=after,
+        newly_killed=tuple(newly_killed), regressed=tuple(regressed),
+        still_survived=tuple(still_survived), other_changes=tuple(other_changes),
+        added=tuple(after[key] for key in sorted(after.keys() - before.keys())),
+        removed=tuple(before[key] for key in sorted(before.keys() - after.keys())),
+    )
+
+
+def _cell(value: object) -> str:
+    """Escape report data for Markdown tables, including HTML-like names."""
+    return (str(value).replace("&", "&amp;").replace("<", "&lt;")
+            .replace(">", "&gt;").replace("|", "&#124;")
+            .replace("\r\n", " ").replace("\r", " ").replace("\n", " "))
+
+
+def render_markdown(comparison: Comparison) -> str:
+    """Build a deterministic Markdown report without inventing a mutation score."""
+    old_counts = Counter(m.status for m in comparison.before.values())
+    new_counts = Counter(m.status for m in comparison.after.values())
+    lines = [
+        "# PIT mutation comparison", "",
+        "Compare reports from the same source, PIT version and mutation configuration.",
+        "Added and removed identities are listed separately; they are not proof of better or worse tests.", "",
+        "## Status totals", "", "| Status | Before | After |", "| --- | ---: | ---: |",
+    ]
+    for status in STATUSES:
+        if old_counts[status] or new_counts[status]:
+            lines.append(f"| {status} | {old_counts[status]} | {new_counts[status]} |")
+    lines.extend([f"| TOTAL | {len(comparison.before)} | {len(comparison.after)} |", ""])
+
+    sections = (
+        ("Newly killed (matching identities)", comparison.newly_killed),
+        ("Changed from KILLED to another status", comparison.regressed),
+        ("Still SURVIVED", comparison.still_survived),
+        ("Other status changes", comparison.other_changes),
+        ("Added identities", tuple((None, m) for m in comparison.added)),
+        ("Removed identities", tuple((m, None) for m in comparison.removed)),
+    )
+    for title, pairs in sections:
+        lines.extend([f"## {title} ({len(pairs)})", ""])
+        if not pairs:
+            lines.extend(["None.", ""])
+            continue
+        lines.extend([
+            "| Location | Method | Mutator | Indexes / blocks | Before | After | Killing test (after) |",
+            "| --- | --- | --- | --- | --- | --- | --- |",
+        ])
+        for old, new in pairs:
+            mutation = new if new is not None else old
+            fields = (
+                f"{mutation.mutated_class} ({mutation.source_file}:{mutation.line_number})",
+                mutation.mutated_method + mutation.method_description,
+                mutation.mutator,
+                f"{','.join(map(str, mutation.indexes))} / {','.join(map(str, mutation.blocks)) or '-'}",
+                old.status if old else "-", new.status if new else "-",
+                new.killing_test if new else "-",
+            )
+            lines.append("| " + " | ".join(_cell(field) for field in fields) + " |")
+        lines.append("")
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("before", type=Path, help="PIT XML report before changing tests")
+    parser.add_argument("after", type=Path, help="PIT XML report after changing tests")
+    parser.add_argument("--output", type=Path, help="write UTF-8 Markdown to this file")
+    args = parser.parse_args(argv)
+    try:
+        markdown = render_markdown(compare_reports(load_report(args.before), load_report(args.after)))
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(markdown, encoding="utf-8")
+            print(f"Report written to {args.output}")
+        else:
+            print(markdown)
+        return 0
+    except (OSError, ValueError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
