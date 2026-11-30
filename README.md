@@ -2,55 +2,55 @@
 
 Compare two PIT XML reports and see what your new tests changed.
 
-һ���� Python ��д��С���ߣ��Ƚ����� Java PIT ������Ա��棬������ɱ�����Դ�����״̬�仯����Ϊ Markdown��
+一个用 Python 编写的小工具：比较两次 Java PIT 变异测试报告，把新增杀死、仍存活及其他状态变化整理为 Markdown。
 
-XML ������������ƥ��Ͳ�����֤�������� [ѧϰ��¼](docs/learning-notes.md)��
+XML 解析、变异体匹配和测试验证的整理见 [学习记录](docs/learning-notes.md)。
 
-## �����ʲô���⣿
+## 它解决什么问题？
 
-�� Java ��Ŀ��������Ժ󣬳��˿��ܷ֣���ϣ��֪����
+给 Java 项目补充测试以后，除了看总分，还希望知道：
 
-- ��Щԭ��û�б�ɱ���ı����壬���ڱ���� `KILLED`��
-- ��Щ���������ζ�Ϊ `SURVIVED`��
-- ��Щԭ��Ϊ `KILLED`�����ڱ��������״̬��
-- ��Щ������ֻ����������һ�ݱ����
+- 哪些原来没有被杀死的变异体，现在变成了 `KILLED`？
+- 哪些变异体两次都为 `SURVIVED`？
+- 哪些原来为 `KILLED`，现在变成了其他状态？
+- 哪些变异体只出现在其中一份报告里？
 
-## ��������
+## 快速体验
 
-��Ҫ Python 3.10 �����ϰ汾�����谲װ������������Ҳ�����Ȱ�װ Java �� PIT��
+需要 Python 3.10 或以上版本，无需安装第三方依赖，也无需先安装 Java 或 PIT。
 
-�� Windows PowerShell �У�������Ŀ�ļ��к����У�
+在 Windows PowerShell 中，进入项目文件夹后运行：
 
 ```powershell
 py -3 mutation_diff.py examples/before.xml examples/after.xml
 ```
 
-���汨�棺
+保存报告：
 
 ```powershell
 py -3 mutation_diff.py examples/before.xml examples/after.xml --output reports/comparison.md
 ```
 
-macOS / Linux �� `py -3` �滻Ϊ `python3`��
+macOS / Linux 将 `py -3` 替换为 `python3`。
 
-ʾ��Ԥ�ڽ����
+示例预期结果：
 
-| ��Ŀ | ��� |
+| 项目 | 结果 |
 | --- | ---: |
-| before ���������� | 3 |
-| after ���������� | 3 |
-| before �� KILLED ���� | 1 |
-| after �� KILLED ���� | 2 |
-| ��ͬ������������ KILLED | 1 |
-| ���ζ�Ϊ SURVIVED | 1 |
-| �� KILLED ��Ϊ����״̬ | 0 |
-| ���� / ��ʧ | 0 / 0 |
+| before 变异体总数 | 3 |
+| after 变异体总数 | 3 |
+| before 的 KILLED 数量 | 1 |
+| after 的 KILLED 数量 | 2 |
+| 共同变异体中新增 KILLED | 1 |
+| 两次都为 SURVIVED | 1 |
+| 从 KILLED 变为其他状态 | 0 |
+| 新增 / 消失 | 0 / 0 |
 
-`examples/` �ڵ� XML ��Ϊ��ʾ����д�Ĳ������ݣ�������ʵ��Ŀ���гɼ���ʾ����� `demo.Calculator` Ҳ�������ֿ������ Java ��Ŀ��
+`examples/` 内的 XML 是为演示而手写的测试数据，并非真实项目运行成绩。示例里的 `demo.Calculator` 也不代表仓库包含该 Java 项目。
 
-## ʹ���Լ��� PIT ����
+## 使用自己的 PIT 报告
 
-����� Maven ��Ŀ�У�Ϊ���е� PIT ����������� XML �����
+在你的 Maven 项目中，为已有的 PIT 插件配置启用 XML 输出：
 
 ```xml
 <outputFormats>
@@ -59,51 +59,51 @@ macOS / Linux �� `py -3` �滻Ϊ `python3`��
 </outputFormats>
 ```
 
-������÷��� `pitest-maven` ����� `<configuration>` �ڣ����������� `pom.xml`���������ü� [PIT �ٷ��ĵ�](https://pitest.org/quickstart/maven/)��
+这段配置放在 `pitest-maven` 插件的 `<configuration>` 内，不是完整的 `pom.xml`。具体配置见 [PIT 官方文档](https://pitest.org/quickstart/maven/)。
 
-������һ���������ɵ� `mutations.xml`��������Ժ������ɵڶ��ݣ��ֱ𴫸����ߣ�
+保留第一次运行生成的 `mutations.xml`，补充测试后再生成第二份，分别传给工具：
 
 ```powershell
 py -3 mutation_diff.py path/to/before/mutations.xml path/to/after/mutations.xml --output reports/comparison.md
 ```
 
-���α���Ӧʹ��**��ͬ�ı���Դ�롢���뻷����PIT �汾������**��ֻ�ı���ԡ����й��߱�������ִ�� Java ���ԡ�
+两次报告应使用**相同的被测源码、编译环境、PIT 版本及配置**，只改变测试。运行工具本身不会执行 Java 测试。
 
-## �ȽϹ���ͷ�Χ
+## 比较规则和范围
 
-- ��Դ�ļ����ࡢ�����������������кš��������ӡ�ָ�������ʹ����ƥ������塣״̬��ɱ���ñ�����Ĳ������Ʋ���������ƥ�䡣
-- ������ɱ����ָ���ζ��еı����壬�ӷ� `KILLED` ״̬��� `KILLED`��ֻ���±����г��ֵı����嵥����Ϊ������
-- �� `status` ���࣬���� `detected="true"` ֱ����Ϊ `KILLED`��
-- ״̬ͳ����仯�嵥����ͬ�� PIT �ٷ������������ǰ�����������Ҳ���жϵȼ۱��졣
-- �޸ı���Դ�롢�������� PIT ���ÿ��ܸı���������ݣ���ʱ��������ʧ����Ŀ��Ҫ�˹��жϡ�
-- �ظ��ı��������ݡ���Ч XML��δ֪״̬�ᱨ����󣬲���Ĭ���ԡ�
-- ��ǰ�汾��С�ͱ���ΪĿ�꣬���ڴ��ж�ȡ XML����δ��֤������Ŀ���֡�
+- 用源文件、类、方法、方法描述、行号、变异算子、指令索引和代码块匹配变异体。状态和杀死该变异体的测试名称不参与身份匹配。
+- “新增杀死”指两次都有的变异体，从非 `KILLED` 状态变成 `KILLED`。只在新报告中出现的变异体单独列为新增。
+- 按 `status` 分类，不把 `detected="true"` 直接视为 `KILLED`。
+- 状态统计与变化清单不等同于 PIT 官方变异分数；当前不计算分数，也不判断等价变异。
+- 修改被测源码、编译器或 PIT 配置可能改变变异体身份，此时新增和消失的项目需要人工判断。
+- 重复的变异体身份、无效 XML、未知状态会报告错误，不静默忽略。
+- 当前版本以小型报告为目标，在内存中读取 XML，尚未验证大型项目表现。
 
-## ��Ŀ�ṹ
+## 项目结构
 
 ```text
 mutation-diff/
-������ mutation_diff.py             # ��ȡ��ƥ�䡢�ȽϺ����������
-������ examples/
-��   ������ before.xml               # �޸Ĳ���֮ǰ����ʾ����
-��   ������ after.xml                # �޸Ĳ���֮�����ʾ����
-��   ������ comparison.md            # ����ʾ�����ɵı���
-������ tests/test_mutation_diff.py  # ��Ϊ����
-������ docs/learning-notes.md       # ���������ƥ���������֤��¼
-������ LICENSE                     # MIT
+├── mutation_diff.py             # 读取、匹配、比较和命令行入口
+├── examples/
+│   ├── before.xml               # 修改测试之前的演示数据
+│   ├── after.xml                # 修改测试之后的演示数据
+│   └── comparison.md            # 运行示例生成的报告
+├── tests/test_mutation_diff.py  # 行为测试
+├── docs/learning-notes.md       # 报告解析、匹配规则与验证记录
+└── LICENSE                     # MIT
 ```
 
-## ���в���
+## 运行测试
 
 ```powershell
 py -3 -m unittest discover -s tests -v
 ```
 
-## ���������ԸĽ�
+## 接下来可以改进
 
-- ����ʵ�� Java ʾ����Ŀ����ǰ�����ݱ��档
-- �����״̬ɸѡ���档
-- ������ʵ�û������Ľ���װ��������顣
+- 用真实的 Java 示例项目生成前后两份报告。
+- 按类或状态筛选报告。
+- 根据真实用户反馈改进安装和输出体验。
 
 ## License
 
