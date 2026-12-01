@@ -67,6 +67,16 @@ removed = before.keys() - after.keys()
 
 表格还需要处理内容中的竖线、换行和尖括号，避免类名、方法名或测试名称破坏 Markdown 结构。
 
+## 将比较结果交给其他脚本
+
+增加 JSON 输出时，比较规则不需要再实现一遍。`render_markdown` 和 `render_json` 都接收同一个 `Comparison`，命令行只根据 `--format` 选择输出函数。
+
+Python 中的数据结构不能原样放进 JSON：报告字典的键是元组，而 JSON 对象的键必须是字符串。因此，导出时把状态统计组织为普通对象，把变化记录组织为数组。数据类通过 `dataclasses.asdict` 转成字典，指令索引和代码块的元组由 `json.dumps` 转成数字数组。
+
+Markdown 和 JSON 的转义也应分开处理。表格中的 `|` 需要转义，但 JSON 里的 `|`、尖括号和中文属于原始数据，应该交给 JSON 编码器处理，不能先调用 Markdown 的 `_cell` 函数。否则其他程序读回来的测试名称就可能发生变化。
+
+当前 JSON 使用 `schema_version: 1` 标识结构，显式保留零计数状态。命令行不带 `--format` 时仍输出 Markdown；选择 JSON 且不写文件时，标准输出保持为完整的 JSON，避免混入提示语后无法被 `json.loads` 读取。
+
 ## 示例与验证记录
 
 仓库中的两份 XML 是手写的演示数据，用于核对比较规则，不代表真实 Java 项目的测试成绩。
@@ -94,7 +104,9 @@ py -3 mutation_diff.py examples/before.xml examples/after.xml --output reports/c
 - 空报告、XML 命名空间和旧版单个 `index` 的输入可以处理。
 - 导出时可以创建输出目录，错误输入返回退出码 2。
 
-当前版本的 12 项自动化测试已在 Python 3.11.9 环境通过。验证命令：
+JSON 输出另外检查了结构化数据、原始文本保留、稳定排序、文件导出和默认 Markdown 行为。输入有误时，应在写文件之前返回错误，保留原有输出。
+
+运行以下命令检查 XML 解析、比较分类及两种输出格式：
 
 ```powershell
 py -3 -m unittest discover -s tests -v

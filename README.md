@@ -2,7 +2,7 @@
 
 Compare two PIT XML reports and see what your new tests changed.
 
-一个用 Python 编写的小工具：比较两次 Java PIT 变异测试报告，把新增杀死、仍存活及其他状态变化整理为 Markdown。
+一个用 Python 编写的小工具：比较两次 Java PIT 变异测试报告，把新增杀死、仍存活及其他状态变化导出为 Markdown 或 JSON。
 
 XML 解析、变异体匹配和测试验证的整理见 [学习记录](docs/learning-notes.md)。
 
@@ -48,6 +48,33 @@ macOS / Linux 将 `py -3` 替换为 `python3`。
 
 `examples/` 内的 XML 是为演示而手写的测试数据，并非真实项目运行成绩。示例里的 `demo.Calculator` 也不代表仓库包含该 Java 项目。
 
+## 导出 JSON
+
+Markdown 适合直接阅读；其他脚本需要继续统计或处理结果时，可以选择 JSON：
+
+```powershell
+py -3 mutation_diff.py examples/before.xml examples/after.xml --format json --output reports/comparison.json
+```
+
+省略 `--output` 时，标准输出只包含 JSON，可以传给其他程序。文件扩展名不会自动切换格式，导出 JSON 时需要指定 `--format json`；不指定时仍输出 Markdown。
+
+输出结构见 [JSON 示例](examples/comparison.json)：
+
+- `schema_version`：当前为 `1`，便于消费结果的脚本识别格式版本。
+- `totals.before`、`totals.after`：变异体总数，以及各状态的计数，未出现的状态计数为 `0`。
+- `changes`：六类比较结果。共同身份保留 `before` 和 `after` 两条记录；新增、消失的身份各自保留单条记录。
+- `indexes` 和 `blocks` 使用数字数组；类名、方法名和测试名称保留原始内容，不套用 Markdown 表格转义。
+
+例如，读取共同身份中新增杀死的数量：
+
+```python
+import json
+from pathlib import Path
+
+report = json.loads(Path("reports/comparison.json").read_text(encoding="utf-8"))
+print(len(report["changes"]["newly_killed"]))
+```
+
 ## 使用自己的 PIT 报告
 
 在你的 Maven 项目中，为已有的 PIT 插件配置启用 XML 输出：
@@ -87,8 +114,11 @@ mutation-diff/
 ├── examples/
 │   ├── before.xml               # 修改测试之前的演示数据
 │   ├── after.xml                # 修改测试之后的演示数据
-│   └── comparison.md            # 运行示例生成的报告
-├── tests/test_mutation_diff.py  # 行为测试
+│   ├── comparison.md            # Markdown 示例报告
+│   └── comparison.json          # JSON 示例报告
+├── tests/
+│   ├── test_mutation_diff.py    # XML 解析与比较行为测试
+│   └── test_json_output.py      # JSON 输出与命令行兼容性测试
 ├── docs/learning-notes.md       # 报告解析、匹配规则与验证记录
 └── LICENSE                     # MIT
 ```

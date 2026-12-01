@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+import json
 from pathlib import Path
 import sys
 from typing import TypeAlias
@@ -185,20 +186,53 @@ def render_markdown(comparison: Comparison) -> str:
     return "\n".join(lines)
 
 
+def render_json(comparison: Comparison) -> str:
+    """Serialize comparison data for scripts without Markdown escaping."""
+    def totals(report: Report) -> dict:
+        counts = Counter(mutation.status for mutation in report.values())
+        return {
+            "total": len(report),
+            "statuses": {status: counts[status] for status in STATUSES},
+        }
+
+    def pairs(changes: tuple[Change, ...]) -> list[dict]:
+        return [{"before": asdict(old), "after": asdict(new)} for old, new in changes]
+
+    result = {
+        "schema_version": 1,
+        "totals": {
+            "before": totals(comparison.before),
+            "after": totals(comparison.after),
+        },
+        "changes": {
+            "newly_killed": pairs(comparison.newly_killed),
+            "regressed": pairs(comparison.regressed),
+            "still_survived": pairs(comparison.still_survived),
+            "other_changes": pairs(comparison.other_changes),
+            "added": [asdict(mutation) for mutation in comparison.added],
+            "removed": [asdict(mutation) for mutation in comparison.removed],
+        },
+    }
+    return json.dumps(result, ensure_ascii=False, indent=2)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before", type=Path, help="PIT XML report before changing tests")
     parser.add_argument("after", type=Path, help="PIT XML report after changing tests")
-    parser.add_argument("--output", type=Path, help="write UTF-8 Markdown to this file")
+    parser.add_argument("--format", choices=("markdown", "json"), default="markdown",
+                        help="report format (default: markdown)")
+    parser.add_argument("--output", type=Path, help="write the UTF-8 report to this file")
     args = parser.parse_args(argv)
     try:
-        markdown = render_markdown(compare_reports(load_report(args.before), load_report(args.after)))
+        comparison = compare_reports(load_report(args.before), load_report(args.after))
+        report_text = render_json(comparison) if args.format == "json" else render_markdown(comparison)
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(markdown, encoding="utf-8")
+            args.output.write_text(report_text, encoding="utf-8")
             print(f"Report written to {args.output}")
         else:
-            print(markdown)
+            print(report_text)
         return 0
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
