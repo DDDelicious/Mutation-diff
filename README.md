@@ -172,6 +172,8 @@ mutation-diff/
 py -3 -m unittest discover -s tests -v
 ```
 
+提交代码或更新拉取请求后，GitHub Actions 会在 Python 3.10–3.14 上自动运行同一套测试。触发方式、日志查看及工作流维护见 [自动测试说明](docs/ci.md)。
+
 ## 接下来可以改进
 
 - 用真实的 Java 示例项目生成前后两份报告。
