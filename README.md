@@ -75,6 +75,27 @@ report = json.loads(Path("reports/comparison.json").read_text(encoding="utf-8"))
 print(len(report["changes"]["newly_killed"]))
 ```
 
+## 按类和状态缩小报告范围
+
+报告包含多个类时，可用 `--class` 按完整类名筛选，支持区分大小写的 glob 通配符，例如 `demo.*`。同一参数可以重复，多条类名规则之间为“或”。
+
+```powershell
+py -3 mutation_diff.py examples/filtering/before.xml examples/filtering/after.xml --class "demo.Calculator" --status KILLED
+```
+
+`--status` 也可以重复，状态名不区分大小写。只要同一身份在 before 或 after 中任一侧具有所选状态，就会保留该身份的两侧记录。因此，`--status KILLED` 同时能看到新增杀死和从 `KILLED` 变为其他状态的回退。
+
+```powershell
+py -3 mutation_diff.py examples/filtering/before.xml examples/filtering/after.xml --class "demo.Calculator" --class "demo.Strings" --status survived --status NO_COVERAGE --format json --output reports/selected.json
+```
+
+- 多个类名规则之间为“或”，多个状态之间为“或”；类名和状态两组条件之间为“且”。
+- 筛选后的统计仅针对选中的身份，不能作为整个项目的总数。Markdown 会显示筛选范围，JSON 增加 `filters` 元信息。
+- 没有匹配项时，生成有效的空报告。不传筛选参数时，保持完整报告和原有输出结构。
+- 筛选发生在 XML 解析校验之后，不会跳过文件中的格式错误或重复身份。
+
+完整的混合类示例及预期结果见 [筛选示例](examples/filtering/README.md)。
+
 ## 使用自己的 PIT 报告
 
 在你的 Maven 项目中，为已有的 PIT 插件配置启用 XML 输出：
@@ -115,10 +136,12 @@ mutation-diff/
 │   ├── before.xml               # 修改测试之前的演示数据
 │   ├── after.xml                # 修改测试之后的演示数据
 │   ├── comparison.md            # Markdown 示例报告
-│   └── comparison.json          # JSON 示例报告
+│   ├── comparison.json          # JSON 示例报告
+│   └── filtering/               # 多类、状态变化和范围筛选示例
 ├── tests/
 │   ├── test_mutation_diff.py    # XML 解析与比较行为测试
-│   └── test_json_output.py      # JSON 输出与命令行兼容性测试
+│   ├── test_json_output.py      # JSON 输出与命令行兼容性测试
+│   └── test_filtering.py        # 身份级筛选与组合条件测试
 ├── docs/learning-notes.md       # 报告解析、匹配规则与验证记录
 └── LICENSE                     # MIT
 ```
@@ -132,7 +155,7 @@ py -3 -m unittest discover -s tests -v
 ## 接下来可以改进
 
 - 用真实的 Java 示例项目生成前后两份报告。
-- 按类或状态筛选报告。
+- 测量大型报告的内存占用与读取速度。
 - 根据真实用户反馈改进安装和输出体验。
 
 ## License

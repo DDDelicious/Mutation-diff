@@ -1,0 +1,78 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mutations>
+  <mutation status="KILLED">
+    <sourceFile>Calculator.java</sourceFile>
+    <mutatedClass>demo.Calculator</mutatedClass>
+    <mutatedMethod>calculate</mutatedMethod>
+    <methodDescription>(I)I</methodDescription>
+    <lineNumber>12</lineNumber>
+    <mutator>example.MathMutator</mutator>
+    <killingTest>demo.CalculatorTest.check</killingTest>
+    <indexes>
+      <index>1</index>
+    </indexes>
+    <blocks>
+      <block>0</block>
+    </blocks>
+  </mutation>
+  <mutation status="SURVIVED">
+    <sourceFile>Calculator.java</sourceFile>
+    <mutatedClass>demo.Calculator</mutatedClass>
+    <mutatedMethod>calculate</mutatedMethod>
+    <methodDescription>(I)I</methodDescription>
+    <lineNumber>12</lineNumber>
+    <mutator>example.MathMutator</mutator>
+    <killingTest />
+    <indexes>
+      <index>2</index>
+    </indexes>
+    <blocks>
+      <block>0</block>
+    </blocks>
+  </mutation>
+  <mutation status="SURVIVED">
+    <sourceFile>Strings.java</sourceFile>
+    <mutatedClass>demo.Strings</mutatedClass>
+    <mutatedMethod>calculate</mutatedMethod>
+    <methodDescription>(I)I</methodDescription>
+    <lineNumber>12</lineNumber>
+    <mutator>example.MathMutator</mutator>
+    <killingTest />
+    <indexes>
+      <index>3</index>
+    </indexes>
+    <blocks>
+      <block>0</block>
+    </blocks>
+  </mutation>
+  <mutation status="KILLED">
+    <sourceFile>Strings.java</sourceFile>
+    <mutatedClass>demo.Strings</mutatedClass>
+    <mutatedMethod>calculate</mutatedMethod>
+    <methodDescription>(I)I</methodDescription>
+    <lineNumber>12</lineNumber>
+    <mutator>example.MathMutator</mutator>
+    <killingTest>demo.StringsTest.check</killingTest>
+    <indexes>
+      <index>4</index>
+    </indexes>
+    <blocks>
+      <block>0</block>
+    </blocks>
+  </mutation>
+  <mutation status="KILLED">
+    <sourceFile>NewFeature.java</sourceFile>
+    <mutatedClass>demo.NewFeature</mutatedClass>
+    <mutatedMethod>calculate</mutatedMethod>
+    <methodDescription>(I)I</methodDescription>
+    <lineNumber>12</lineNumber>
+    <mutator>example.MathMutator</mutator>
+    <killingTest>demo.NewFeatureTest.check</killingTest>
+    <indexes>
+      <index>6</index>
+    </indexes>
+    <blocks>
+      <block>0</block>
+    </blocks>
+  </mutation>
+</mutations>

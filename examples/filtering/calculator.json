@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "totals": {
+    "before": {
+      "total": 2,
+      "statuses": {
+        "KILLED": 1,
+        "SURVIVED": 1,
+        "NO_COVERAGE": 0,
+        "TIMED_OUT": 0,
+        "NON_VIABLE": 0,
+        "MEMORY_ERROR": 0,
+        "RUN_ERROR": 0,
+        "STARTED": 0,
+        "NOT_STARTED": 0,
+        "EQUIVALENT": 0
+      }
+    },
+    "after": {
+      "total": 2,
+      "statuses": {
+        "KILLED": 1,
+        "SURVIVED": 1,
+        "NO_COVERAGE": 0,
+        "TIMED_OUT": 0,
+        "NON_VIABLE": 0,
+        "MEMORY_ERROR": 0,
+        "RUN_ERROR": 0,
+        "STARTED": 0,
+        "NOT_STARTED": 0,
+        "EQUIVALENT": 0
+      }
+    }
+  },
+  "changes": {
+    "newly_killed": [
+      {
+        "before": {
+          "source_file": "Calculator.java",
+          "mutated_class": "demo.Calculator",
+          "mutated_method": "calculate",
+          "method_description": "(I)I",
+          "line_number": 12,
+          "mutator": "example.MathMutator",
+          "indexes": [
+            1
+          ],
+          "blocks": [
+            0
+          ],
+          "status": "SURVIVED",
+          "killing_test": ""
+        },
+        "after": {
+          "source_file": "Calculator.java",
+          "mutated_class": "demo.Calculator",
+          "mutated_method": "calculate",
+          "method_description": "(I)I",
+          "line_number": 12,
+          "mutator": "example.MathMutator",
+          "indexes": [
+            1
+          ],
+          "blocks": [
+            0
+          ],
+          "status": "KILLED",
+          "killing_test": "demo.CalculatorTest.check"
+        }
+      }
+    ],
+    "regressed": [
+      {
+        "before": {
+          "source_file": "Calculator.java",
+          "mutated_class": "demo.Calculator",
+          "mutated_method": "calculate",
+          "method_description": "(I)I",
+          "line_number": 12,
+          "mutator": "example.MathMutator",
+          "indexes": [
+            2
+          ],
+          "blocks": [
+            0
+          ],
+          "status": "KILLED",
+          "killing_test": "demo.CalculatorTest.check"
+        },
+        "after": {
+          "source_file": "Calculator.java",
+          "mutated_class": "demo.Calculator",
+          "mutated_method": "calculate",
+          "method_description": "(I)I",
+          "line_number": 12,
+          "mutator": "example.MathMutator",
+          "indexes": [
+            2
+          ],
+          "blocks": [
+            0
+          ],
+          "status": "SURVIVED",
+          "killing_test": ""
+        }
+      }
+    ],
+    "still_survived": [],
+    "other_changes": [],
+    "added": [],
+    "removed": []
+  },
+  "filters": {
+    "class_patterns": [
+      "demo.Calculator"
+    ],
+    "statuses": [
+      "KILLED"
+    ]
+  }
+}

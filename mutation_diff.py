@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from dataclasses import asdict, dataclass
+from fnmatch import fnmatchcase
 import json
 from pathlib import Path
 import sys
@@ -55,6 +56,8 @@ class Comparison:
     other_changes: tuple[Change, ...]
     added: tuple[Mutation, ...]
     removed: tuple[Mutation, ...]
+    class_patterns: tuple[str, ...] = ()
+    statuses: tuple[str, ...] = ()
 
 
 def load_report(path: str | Path) -> Report:
@@ -109,8 +112,33 @@ def load_report(path: str | Path) -> Report:
         raise ValueError(f"{path}: {error}") from error
 
 
-def compare_reports(before: Report, after: Report) -> Comparison:
-    """Compare only matching identities; keep added/removed mutants separate."""
+def compare_reports(
+    before: Report, after: Report, *,
+    class_patterns: tuple[str, ...] = (), statuses: tuple[str, ...] = (),
+) -> Comparison:
+    """Select whole identities, then compare their before/after states."""
+    class_patterns = tuple(dict.fromkeys(class_patterns))
+    statuses = tuple(dict.fromkeys(statuses))
+    if any(not isinstance(pattern, str) or not pattern.strip() for pattern in class_patterns):
+        raise ValueError("class patterns must not be blank")
+    unknown = [status for status in statuses if status not in STATUSES]
+    if unknown:
+        raise ValueError(f"unknown status filter: {unknown[0]!r}")
+    if class_patterns or statuses:
+        selected = set()
+        for key in before.keys() | after.keys():
+            record = after.get(key) or before[key]
+            if class_patterns and not any(fnmatchcase(record.mutated_class, pattern)
+                                          for pattern in class_patterns):
+                continue
+            if statuses and not any(record is not None and record.status in statuses
+                                    for record in (before.get(key), after.get(key))):
+                continue
+            selected.add(key)
+        # Retain both sides of a selected identity: filtering each report by
+        # status independently would turn real transitions into added/removed.
+        before = {key: before[key] for key in sorted(selected & before.keys())}
+        after = {key: after[key] for key in sorted(selected & after.keys())}
     newly_killed, regressed, still_survived, other_changes = [], [], [], []
     for key in sorted(before.keys() & after.keys()):
         old, new = before[key], after[key]
@@ -129,6 +157,7 @@ def compare_reports(before: Report, after: Report) -> Comparison:
         still_survived=tuple(still_survived), other_changes=tuple(other_changes),
         added=tuple(after[key] for key in sorted(after.keys() - before.keys())),
         removed=tuple(before[key] for key in sorted(before.keys() - after.keys())),
+        class_patterns=class_patterns, statuses=statuses,
     )
 
 
@@ -147,8 +176,20 @@ def render_markdown(comparison: Comparison) -> str:
         "# PIT mutation comparison", "",
         "Compare reports from the same source, PIT version and mutation configuration.",
         "Added and removed identities are listed separately; they are not proof of better or worse tests.", "",
-        "## Status totals", "", "| Status | Before | After |", "| --- | ---: | ---: |",
     ]
+    if comparison.class_patterns or comparison.statuses:
+        lines.extend([
+            "## Filter scope", "",
+            "Totals and changes below cover only the selected identities.",
+        ])
+        if comparison.class_patterns:
+            patterns = ", ".join(_cell(pattern).replace("`", "&#96;")
+                                 for pattern in comparison.class_patterns)
+            lines.append(f"- Class patterns (case-sensitive glob, OR): {patterns}")
+        if comparison.statuses:
+            lines.append("- Statuses (match either report, OR): " + ", ".join(comparison.statuses))
+        lines.extend(["Both sides of each selected identity are retained.", ""])
+    lines.extend(["## Status totals", "", "| Status | Before | After |", "| --- | ---: | ---: |"])
     for status in STATUSES:
         if old_counts[status] or new_counts[status]:
             lines.append(f"| {status} | {old_counts[status]} | {new_counts[status]} |")
@@ -213,6 +254,11 @@ def render_json(comparison: Comparison) -> str:
             "removed": [asdict(mutation) for mutation in comparison.removed],
         },
     }
+    if comparison.class_patterns or comparison.statuses:
+        result["filters"] = {
+            "class_patterns": list(comparison.class_patterns),
+            "statuses": list(comparison.statuses),
+        }
     return json.dumps(result, ensure_ascii=False, indent=2)
 
 
@@ -222,10 +268,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("after", type=Path, help="PIT XML report after changing tests")
     parser.add_argument("--format", choices=("markdown", "json"), default="markdown",
                         help="report format (default: markdown)")
+    parser.add_argument("--class", dest="class_patterns", action="append", default=[],
+                        metavar="PATTERN", help="include class glob; repeat to match any pattern")
+    parser.add_argument("--status", action="append", default=[], type=str.upper, choices=STATUSES,
+                        help="include identities with this status in either report; repeatable")
     parser.add_argument("--output", type=Path, help="write the UTF-8 report to this file")
     args = parser.parse_args(argv)
     try:
-        comparison = compare_reports(load_report(args.before), load_report(args.after))
+        comparison = compare_reports(
+            load_report(args.before), load_report(args.after),
+            class_patterns=tuple(args.class_patterns), statuses=tuple(args.status),
+        )
         report_text = render_json(comparison) if args.format == "json" else render_markdown(comparison)
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)
