@@ -272,6 +272,8 @@ def main(argv: list[str] | None = None) -> int:
                         metavar="PATTERN", help="include class glob; repeat to match any pattern")
     parser.add_argument("--status", action="append", default=[], type=str.upper, choices=STATUSES,
                         help="include identities with this status in either report; repeatable")
+    parser.add_argument("--fail-on-regression", action="store_true",
+                        help="exit 1 if selected matching identities change from KILLED to another status")
     parser.add_argument("--output", type=Path, help="write the UTF-8 report to this file")
     args = parser.parse_args(argv)
     try:
@@ -286,7 +288,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Report written to {args.output}")
         else:
             print(report_text)
-        return 0
+        return 1 if args.fail_on_regression and comparison.regressed else 0
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

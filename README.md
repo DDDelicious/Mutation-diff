@@ -96,6 +96,25 @@ py -3 mutation_diff.py examples/filtering/before.xml examples/filtering/after.xm
 
 完整的混合类示例及预期结果见 [筛选示例](examples/filtering/README.md)。
 
+## 在自动检查中发现回退
+
+加上 `--fail-on-regression` 后，如果选中范围内的共同身份从 `KILLED` 变为其他状态，程序仍然生成完整报告，但返回退出码 `1`，便于脚本或 CI 判断。
+
+```powershell
+py -3 mutation_diff.py examples/filtering/before.xml examples/filtering/after.xml --class "demo.Calculator" --fail-on-regression --format json --output reports/regression.json
+$LASTEXITCODE
+```
+
+这份手写示例包含一个回退，因此预期退出码为 `1`。默认不加此参数时，成功生成报告仍返回 `0`。
+
+| 退出码 | 含义 |
+| --- | --- |
+| `0` | 成功；未启用回退检查，或选中范围内没有回退 |
+| `1` | 启用回退检查后，选中范围内存在共同身份从 `KILLED` 变为其他状态 |
+| `2` | 参数、输入或文件读写出错 |
+
+类名和状态筛选也会限制回退检查的范围。空选择或只有新增、消失身份时不判定回退；这不等于项目中没有问题。该参数不会运行 PIT、计算变异分数或判断等价变异。
+
 ## 使用自己的 PIT 报告
 
 在你的 Maven 项目中，为已有的 PIT 插件配置启用 XML 输出：
@@ -141,7 +160,8 @@ mutation-diff/
 ├── tests/
 │   ├── test_mutation_diff.py    # XML 解析与比较行为测试
 │   ├── test_json_output.py      # JSON 输出与命令行兼容性测试
-│   └── test_filtering.py        # 身份级筛选与组合条件测试
+│   ├── test_filtering.py        # 身份级筛选与组合条件测试
+│   └── test_regression_exit.py  # 自动检查的退出码与范围测试
 ├── docs/learning-notes.md       # 报告解析、匹配规则与验证记录
 └── LICENSE                     # MIT
 ```
