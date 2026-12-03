@@ -14,6 +14,8 @@ python -m unittest discover -s tests -v
 
 测试文件放进 `tests/` 后，会随现有测试一起被发现，不需要逐个登记到工作流。
 
+其中 `test_real_pit_reports.py` 读取仓库已保存的 Java/PIT 原始报告，检查解析、身份匹配、输出和快照完整性。这套工作流只运行 Python，不会安装 JDK、运行 Maven 或重新生成 PIT 报告；完整生成过程由 [Java 案例的复现脚本](../examples/java-pit/README.md) 单独执行。
+
 ## 查看一次运行
 
 1. 打开仓库的 **Actions** 页面，选择 **Python tests**。

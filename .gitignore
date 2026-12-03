@@ -4,5 +4,6 @@ __pycache__/
 .idea/
 .vscode/
 reports/
+examples/java-pit/target/
 .env
 .env.*

@@ -46,7 +46,28 @@ macOS / Linux 将 `py -3` 替换为 `python3`。
 | 从 KILLED 变为其他状态 | 0 |
 | 新增 / 消失 | 0 / 0 |
 
-`examples/` 内的 XML 是为演示而手写的测试数据，并非真实项目运行成绩。示例里的 `demo.Calculator` 也不代表仓库包含该 Java 项目。
+上面的 `examples/before.xml`、`examples/after.xml` 和 `examples/filtering/` 是手写的演示数据。示例里的 `demo.Calculator` 不代表仓库包含该 Java 项目；实际执行 PIT 生成的报告见下面的 Java 案例。
+
+## 用实际生成的 PIT 报告验证
+
+仓库包含一个可运行的 [Java 运费计算案例](examples/java-pit/README.md)：保持被测源码不变，只把 JUnit 测试从 1 个补充到 7 个。PIT 1.30.2 的两次原始 XML、比较结果和环境清单均保存在 `examples/java-pit/recorded/`。
+
+| 检查项 | 基线测试 | 补充测试后 |
+| --- | ---: | ---: |
+| JUnit 测试数 | 1 | 7 |
+| 变异体总数 | 6 | 6 |
+| `KILLED` | 4 | 6 |
+| `SURVIVED` | 2 | 0 |
+
+新增杀死的两条共同身份分别来自金额 `0` 和免运费门槛 `10000` 分的边界条件；没有回退、身份新增或消失。这是用于验证工具的教学案例，不代表大型项目的测试效果。
+
+只读取已提交的报告仍然只需要 Python：
+
+```powershell
+py -3 mutation_diff.py examples/java-pit/recorded/before.xml examples/java-pit/recorded/after.xml --fail-on-regression
+```
+
+重新运行 Java 测试与 PIT 需要额外的 JDK 和 Maven，步骤见 [案例说明](examples/java-pit/README.md)。复现脚本会核对两次生产源码与编译后字节码的 SHA-256，并在两次执行及身份检查全部通过后保存报告。
 
 ## 导出 JSON
 
@@ -156,12 +177,15 @@ mutation-diff/
 │   ├── after.xml                # 修改测试之后的演示数据
 │   ├── comparison.md            # Markdown 示例报告
 │   ├── comparison.json          # JSON 示例报告
-│   └── filtering/               # 多类、状态变化和范围筛选示例
+│   ├── filtering/               # 多类、状态变化和范围筛选示例
+│   └── java-pit/                # 可运行 Java 案例及 PIT 原始报告
+├── scripts/reproduce_java_pit.py # 重新生成并校验两份 PIT 报告
 ├── tests/
 │   ├── test_mutation_diff.py    # XML 解析与比较行为测试
 │   ├── test_json_output.py      # JSON 输出与命令行兼容性测试
 │   ├── test_filtering.py        # 身份级筛选与组合条件测试
-│   └── test_regression_exit.py  # 自动检查的退出码与范围测试
+│   ├── test_regression_exit.py  # 自动检查的退出码与范围测试
+│   └── test_real_pit_reports.py # 实际 PIT 报告的解析与比较回归测试
 ├── docs/learning-notes.md       # 报告解析、匹配规则与验证记录
 └── LICENSE                     # MIT
 ```
@@ -176,7 +200,6 @@ py -3 -m unittest discover -s tests -v
 
 ## 接下来可以改进
 
-- 用真实的 Java 示例项目生成前后两份报告。
 - 测量大型报告的内存占用与读取速度。
 - 根据真实用户反馈改进安装和输出体验。
 

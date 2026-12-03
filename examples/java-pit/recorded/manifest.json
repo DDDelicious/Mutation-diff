@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "environment": {
+    "java": "openjdk 21.0.12.1 2026-08-18 LTS",
+    "maven": "Apache Maven 3.9.16 (2bdd9fddda4b155ebf8000e807eb73fd829a51d5)",
+    "pitest": "1.30.2",
+    "pitest_junit5_plugin": "1.2.3",
+    "junit_jupiter": "5.14.5",
+    "maven_compiler_plugin": "3.16.0",
+    "maven_surefire_plugin": "3.6.1",
+    "compiler_release": "17"
+  },
+  "production_source_sha256": "95443203ee7a7dbaf242d49b45eb909383d0c3e4a349c163050427f807382b03",
+  "production_class_sha256": "b57bc34a5503a4f9be234e5d29008ce8a65952e68c1d13c9cf59c2e6c3251544",
+  "runs": {
+    "before": {
+      "profile": "baseline",
+      "tests": 1,
+      "report_sha256": "816d6028dc697bc108c9bf193aaa871773dea858cec7c7425a10bb5492c4c248",
+      "total": 6,
+      "statuses": {
+        "KILLED": 4,
+        "SURVIVED": 2,
+        "NO_COVERAGE": 0,
+        "TIMED_OUT": 0,
+        "NON_VIABLE": 0,
+        "MEMORY_ERROR": 0,
+        "RUN_ERROR": 0,
+        "STARTED": 0,
+        "NOT_STARTED": 0,
+        "EQUIVALENT": 0
+      }
+    },
+    "after": {
+      "profile": "enhanced",
+      "tests": 7,
+      "report_sha256": "063f124d184148c49cad1fcfdf904766e889e2401d98656fd0373551e4d0f7b3",
+      "total": 6,
+      "statuses": {
+        "KILLED": 6,
+        "SURVIVED": 0,
+        "NO_COVERAGE": 0,
+        "TIMED_OUT": 0,
+        "NON_VIABLE": 0,
+        "MEMORY_ERROR": 0,
+        "RUN_ERROR": 0,
+        "STARTED": 0,
+        "NOT_STARTED": 0,
+        "EQUIVALENT": 0
+      }
+    }
+  },
+  "changes": {
+    "newly_killed": 2,
+    "regressed": 0,
+    "still_survived": 0,
+    "other_changes": 0,
+    "added": 0,
+    "removed": 0
+  }
+}
