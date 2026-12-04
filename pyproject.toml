@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pit-mutation-diff"
+dynamic = ["version"]
+description = "Compare matching mutations across two PIT XML reports"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Testing",
+]
+
+[project.urls]
+Repository = "https://github.com/DDDelicious/Mutation-diff"
+Issues = "https://github.com/DDDelicious/Mutation-diff/issues"
+
+[project.scripts]
+mutation-diff = "mutation_diff:main"
+
+[tool.setuptools]
+py-modules = ["mutation_diff"]
+
+[tool.setuptools.dynamic]
+version = {attr = "mutation_diff.__version__"}

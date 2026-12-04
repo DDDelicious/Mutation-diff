@@ -13,6 +13,8 @@ from typing import TypeAlias
 import xml.etree.ElementTree as ET
 
 
+__version__ = "0.1.0"
+
 STATUSES = (
     "KILLED", "SURVIVED", "NO_COVERAGE", "TIMED_OUT", "NON_VIABLE",
     "MEMORY_ERROR", "RUN_ERROR", "STARTED", "NOT_STARTED", "EQUIVALENT",
@@ -262,8 +264,26 @@ def render_json(comparison: Comparison) -> str:
     return json.dumps(result, ensure_ascii=False, indent=2)
 
 
+def _check_output_path(output: Path | None, before: Path, after: Path) -> None:
+    """Reject output paths that would replace either original XML report."""
+    if output is None:
+        return
+    try:
+        resolved_output = output.resolve()
+        resolved_sources = tuple((source, source.resolve()) for source in (before, after))
+    except RuntimeError as error:
+        # Python 3.10-3.12 raise RuntimeError for symlink loops in resolve();
+        # report this path error consistently with ordinary filesystem errors.
+        raise ValueError(f"cannot resolve report path: {error}") from error
+    for source, resolved_source in resolved_sources:
+        if (resolved_output == resolved_source
+                or (output.exists() and source.exists() and output.samefile(source))):
+            raise ValueError(f"--output must not overwrite input report: {source}")
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="mutation-diff", description=__doc__)
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("before", type=Path, help="PIT XML report before changing tests")
     parser.add_argument("after", type=Path, help="PIT XML report after changing tests")
     parser.add_argument("--format", choices=("markdown", "json"), default="markdown",
@@ -277,6 +297,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, help="write the UTF-8 report to this file")
     args = parser.parse_args(argv)
     try:
+        _check_output_path(args.output, args.before, args.after)
         comparison = compare_reports(
             load_report(args.before), load_report(args.after),
             class_patterns=tuple(args.class_patterns), statuses=tuple(args.status),

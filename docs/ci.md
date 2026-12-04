@@ -12,6 +12,14 @@
 python -m unittest discover -s tests -v
 ```
 
+随后运行安装检查：
+
+```text
+python scripts/check_installation.py
+```
+
+它使用 pip 构建 wheel，再将该 wheel 离线安装到临时虚拟环境，从仓库目录之外检查真实命令入口、版本、两种输出和退出码。构建时会下载 setuptools；项目仍没有第三方运行依赖。这样可以发现“源码测试通过，但安装后缺少模块或命令入口”的问题。
+
 测试文件放进 `tests/` 后，会随现有测试一起被发现，不需要逐个登记到工作流。
 
 其中 `test_real_pit_reports.py` 读取仓库已保存的 Java/PIT 原始报告，检查解析、身份匹配、输出和快照完整性。这套工作流只运行 Python，不会安装 JDK、运行 Maven 或重新生成 PIT 报告；完整生成过程由 [Java 案例的复现脚本](../examples/java-pit/README.md) 单独执行。
@@ -20,7 +28,7 @@ python -m unittest discover -s tests -v
 
 1. 打开仓库的 **Actions** 页面，选择 **Python tests**。
 2. 找到对应提交或拉取请求的运行记录。
-3. 展开某个 Python 版本的任务，查看 **Run tests** 日志中的失败用例和错误信息。
+3. 展开某个 Python 版本的任务，查看 **Run tests** 或 **Check installed command** 日志中的错误信息。
 
 本地测试通过只说明本地环境中的执行结果。工作流提交后，需要查看该提交的实际运行记录，才能确认五个云端环境是否全部通过。全部通过表示当前测试在这些环境中成立，不能替代真实项目报告和更大规模数据的验证。
 

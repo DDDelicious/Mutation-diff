@@ -33,6 +33,17 @@ py -3 mutation_diff.py examples/before.xml examples/after.xml --output reports/c
 
 macOS / Linux 将 `py -3` 替换为 `python3`。
 
+也可以安装后使用 `mutation-diff` 命令。Windows PowerShell 中，在项目目录运行：
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .
+.\.venv\Scripts\mutation-diff.exe --version
+.\.venv\Scripts\mutation-diff.exe examples/before.xml examples/after.xml
+```
+
+运行时仍只使用标准库；安装时 pip 需要下载构建工具。安装、更新、macOS / Linux 命令及常见问题见 [安装说明](docs/installation.md)。现有的源码运行方式可以继续使用。
+
 示例预期结果：
 
 | 项目 | 结果 |
@@ -45,6 +56,8 @@ macOS / Linux 将 `py -3` 替换为 `python3`。
 | 两次都为 SURVIVED | 1 |
 | 从 KILLED 变为其他状态 | 0 |
 | 新增 / 消失 | 0 / 0 |
+
+`--output` 可以覆盖已有的结果文件，但不能指向任一输入 XML，包括指向同一文件的路径别名或链接；遇到这种情况返回退出码 `2`，保留原始文件。
 
 上面的 `examples/before.xml`、`examples/after.xml` 和 `examples/filtering/` 是手写的演示数据。示例里的 `demo.Calculator` 不代表仓库包含该 Java 项目；实际执行 PIT 生成的报告见下面的 Java 案例。
 
@@ -179,13 +192,17 @@ mutation-diff/
 │   ├── comparison.json          # JSON 示例报告
 │   ├── filtering/               # 多类、状态变化和范围筛选示例
 │   └── java-pit/                # 可运行 Java 案例及 PIT 原始报告
-├── scripts/reproduce_java_pit.py # 重新生成并校验两份 PIT 报告
+├── pyproject.toml               # 安装元数据与命令行入口
+├── scripts/
+│   ├── reproduce_java_pit.py    # 重新生成并校验两份 PIT 报告
+│   └── check_installation.py    # 隔离环境验证安装后的命令
 ├── tests/
 │   ├── test_mutation_diff.py    # XML 解析与比较行为测试
 │   ├── test_json_output.py      # JSON 输出与命令行兼容性测试
 │   ├── test_filtering.py        # 身份级筛选与组合条件测试
 │   ├── test_regression_exit.py  # 自动检查的退出码与范围测试
-│   └── test_real_pit_reports.py # 实际 PIT 报告的解析与比较回归测试
+│   ├── test_real_pit_reports.py # 实际 PIT 报告的解析与比较回归测试
+│   └── test_output_safety.py    # 原始输入的路径与链接保护
 ├── docs/learning-notes.md       # 报告解析、匹配规则与验证记录
 └── LICENSE                     # MIT
 ```
@@ -197,6 +214,14 @@ py -3 -m unittest discover -s tests -v
 ```
 
 提交代码或更新拉取请求后，GitHub Actions 会在 Python 3.10–3.14 上自动运行同一套测试。触发方式、日志查看及工作流维护见 [自动测试说明](docs/ci.md)。
+
+验证安装后的命令：
+
+```powershell
+py -3 scripts/check_installation.py
+```
+
+此检查会构建 wheel、创建临时虚拟环境，并从源码目录之外运行已安装的命令；首次运行需要联网获取构建工具。
 
 ## 接下来可以改进
 
