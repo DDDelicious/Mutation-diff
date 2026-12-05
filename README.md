@@ -178,7 +178,7 @@ py -3 mutation_diff.py path/to/before/mutations.xml path/to/after/mutations.xml 
 - 状态统计与变化清单不等同于 PIT 官方变异分数；当前不计算分数，也不判断等价变异。
 - 修改被测源码、编译器或 PIT 配置可能改变变异体身份，此时新增和消失的项目需要人工判断。
 - 重复的变异体身份、无效 XML、未知状态会报告错误，不静默忽略。
-- 当前版本以小型报告为目标，在内存中读取 XML，尚未验证大型项目表现。
+- 使用增量 XML 读取并释放已处理节点，记录字典仍保存在内存中。合成数据的读取测量见 [性能记录](docs/performance.md)，大型真实项目和完整导出流程的峰值仍需另外验证。
 
 ## 项目结构
 
@@ -195,14 +195,16 @@ mutation-diff/
 ├── pyproject.toml               # 安装元数据与命令行入口
 ├── scripts/
 │   ├── reproduce_java_pit.py    # 重新生成并校验两份 PIT 报告
-│   └── check_installation.py    # 隔离环境验证安装后的命令
+│   ├── check_installation.py    # 隔离环境验证安装后的命令
+│   └── benchmark_reports.py     # 单份报告的时间与 Python 内存基准
 ├── tests/
 │   ├── test_mutation_diff.py    # XML 解析与比较行为测试
 │   ├── test_json_output.py      # JSON 输出与命令行兼容性测试
 │   ├── test_filtering.py        # 身份级筛选与组合条件测试
 │   ├── test_regression_exit.py  # 自动检查的退出码与范围测试
 │   ├── test_real_pit_reports.py # 实际 PIT 报告的解析与比较回归测试
-│   └── test_output_safety.py    # 原始输入的路径与链接保护
+│   ├── test_output_safety.py    # 原始输入的路径与链接保护
+│   └── test_streaming_reports.py # 增量读取的格式兼容与尾部校验
 ├── docs/learning-notes.md       # 报告解析、匹配规则与验证记录
 └── LICENSE                     # MIT
 ```
@@ -223,9 +225,19 @@ py -3 scripts/check_installation.py
 
 此检查会构建 wheel、创建临时虚拟环境，并从源码目录之外运行已安装的命令；首次运行需要联网获取构建工具。
 
+## 测量报告读取开销
+
+使用可重复生成的合成 XML，分开记录解析时间和 Python 追踪到的内存峰值：
+
+```powershell
+py -3 scripts/benchmark_reports.py --sizes 1000 10000 50000 --repeat 3 --output reports/current-benchmark.json
+```
+
+可以提供改动前的解析器源码作基线；数据生成、校验方式、实际结果和限制见 [性能记录](docs/performance.md)。这不是完整 CLI 的峰值测量，也不是生产项目性能保证。
+
 ## 接下来可以改进
 
-- 测量大型报告的内存占用与读取速度。
+- 用大型真实项目验证完整比较与导出流程的内存占用。
 - 根据真实用户反馈改进安装和输出体验。
 
 ## License

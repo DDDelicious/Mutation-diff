@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "generator": {
+    "name": "synthetic-pit-v1",
+    "description": "Deterministic namespaced XML; unique two-index identities; three cycling statuses.",
+    "real_project": false
+  },
+  "environment": {
+    "python": "3.11.9",
+    "implementation": "CPython",
+    "system": "Windows",
+    "machine": "AMD64"
+  },
+  "measurement": {
+    "repeat": 3,
+    "timing": "load_report only; import, input generation and validation digest excluded; tracemalloc off",
+    "memory": "separate load_report pass; tracemalloc Python allocation peak, not process RSS",
+    "isolation": "fresh worker process per sample; timing precedes memory pass; OS file cache may be warm"
+  },
+  "parsers": {
+    "current": {
+      "source_sha256": "56e9a67f2e957c57c84c62ad1c70774f6084eac6226448cc60707084d8ed5f59"
+    },
+    "baseline": {
+      "source_sha256": "2a9571636dda7ef6d3647d4d240c30268d9075a57d64798dca83a80fcfe22d10"
+    }
+  },
+  "baseline_included": true,
+  "cases": [
+    {
+      "records": 1000,
+      "input_bytes": 440895,
+      "input_sha256": "d8b1c111958c19fb12701dc7a8a210be327b77533bcddc4d973e23ed56067452",
+      "results": {
+        "current": {
+          "samples": [
+            {
+              "seconds": 0.018248799999128096,
+              "python_peak_bytes": 1073214
+            },
+            {
+              "seconds": 0.020670499998232117,
+              "python_peak_bytes": 1073214
+            },
+            {
+              "seconds": 0.019859899999573827,
+              "python_peak_bytes": 1073214
+            }
+          ],
+          "median_seconds": 0.019859899999573827,
+          "median_python_peak_bytes": 1073214,
+          "records": 1000,
+          "records_sha256": "6084d6e6133908946cd6d784e4e695adfae247c2a422bf3ee55096f805b72a60"
+        },
+        "baseline": {
+          "samples": [
+            {
+              "seconds": 0.01540259999819682,
+              "python_peak_bytes": 3261136
+            },
+            {
+              "seconds": 0.01391439999861177,
+              "python_peak_bytes": 3261136
+            },
+            {
+              "seconds": 0.015456000000995118,
+              "python_peak_bytes": 3261136
+            }
+          ],
+          "median_seconds": 0.01540259999819682,
+          "median_python_peak_bytes": 3261136,
+          "records": 1000,
+          "records_sha256": "6084d6e6133908946cd6d784e4e695adfae247c2a422bf3ee55096f805b72a60"
+        }
+      }
+    },
+    {
+      "records": 10000,
+      "input_bytes": 4427845,
+      "input_sha256": "5680e96a1d0f7b2bcb3f83c2f6c29cf4584e4edc1200ce22cb75399808f28d0d",
+      "results": {
+        "current": {
+          "samples": [
+            {
+              "seconds": 0.19196680000095512,
+              "python_peak_bytes": 9038064
+            },
+            {
+              "seconds": 0.19387279999864404,
+              "python_peak_bytes": 9038064
+            },
+            {
+              "seconds": 0.1970393999981752,
+              "python_peak_bytes": 9038064
+            }
+          ],
+          "median_seconds": 0.19387279999864404,
+          "median_python_peak_bytes": 9038064,
+          "records": 10000,
+          "records_sha256": "60ce76de5009f4b095263af0e03698f83e111f56b64a4da0d95c9e543db2b525"
+        },
+        "baseline": {
+          "samples": [
+            {
+              "seconds": 0.14455230000021402,
+              "python_peak_bytes": 32548929
+            },
+            {
+              "seconds": 0.14377869999952964,
+              "python_peak_bytes": 32548929
+            },
+            {
+              "seconds": 0.14554920000227867,
+              "python_peak_bytes": 32548929
+            }
+          ],
+          "median_seconds": 0.14455230000021402,
+          "median_python_peak_bytes": 32548929,
+          "records": 10000,
+          "records_sha256": "60ce76de5009f4b095263af0e03698f83e111f56b64a4da0d95c9e543db2b525"
+        }
+      }
+    },
+    {
+      "records": 50000,
+      "input_bytes": 22183166,
+      "input_sha256": "bbac46d72834e8fe880444b5d0a1acf7c55e08ed5bf056aa54ec41748c752910",
+      "results": {
+        "current": {
+          "samples": [
+            {
+              "seconds": 1.0141349999976228,
+              "python_peak_bytes": 45636273
+            },
+            {
+              "seconds": 1.012770500001352,
+              "python_peak_bytes": 45636273
+            },
+            {
+              "seconds": 1.0948854999987816,
+              "python_peak_bytes": 45636273
+            }
+          ],
+          "median_seconds": 1.0141349999976228,
+          "median_python_peak_bytes": 45636273,
+          "records": 50000,
+          "records_sha256": "e4c36b2c5706a8326f8b9eab77936b6a58350b88b3a99cda4edbcd8c0fa240c2"
+        },
+        "baseline": {
+          "samples": [
+            {
+              "seconds": 0.8737007000017911,
+              "python_peak_bytes": 163921991
+            },
+            {
+              "seconds": 0.8819903000003251,
+              "python_peak_bytes": 163921991
+            },
+            {
+              "seconds": 0.8831116000001202,
+              "python_peak_bytes": 163921991
+            }
+          ],
+          "median_seconds": 0.8819903000003251,
+          "median_python_peak_bytes": 163921991,
+          "records": 50000,
+          "records_sha256": "e4c36b2c5706a8326f8b9eab77936b6a58350b88b3a99cda4edbcd8c0fa240c2"
+        }
+      }
+    }
+  ]
+}

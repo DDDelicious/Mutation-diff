@@ -34,3 +34,6 @@ jobs:
 
       - name: Check installed command
         run: python scripts/check_installation.py
+
+      - name: Check benchmark runner
+        run: python scripts/benchmark_reports.py --sizes 25 --repeat 1 --baseline mutation_diff.py --output reports/benchmark-smoke.json

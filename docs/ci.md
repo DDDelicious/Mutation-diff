@@ -22,13 +22,17 @@ python scripts/check_installation.py
 
 测试文件放进 `tests/` 后，会随现有测试一起被发现，不需要逐个登记到工作流。
 
+增量 XML 读取的回归测试还会检查根下直接记录、命名空间、未知包装节点、重复身份和文件尾部错误。**Check benchmark runner** 另用 25 条合成记录检查测量脚本，将当前模块同时作为基线，验证两条执行路径的结果一致。它不比较版本优劣、不设置性能阈值。
+
+较大的合成基准单独执行，避免把机器负载造成的耗时波动变成 CI 的失败条件；测量方法见 [性能记录](performance.md)。
+
 其中 `test_real_pit_reports.py` 读取仓库已保存的 Java/PIT 原始报告，检查解析、身份匹配、输出和快照完整性。这套工作流只运行 Python，不会安装 JDK、运行 Maven 或重新生成 PIT 报告；完整生成过程由 [Java 案例的复现脚本](../examples/java-pit/README.md) 单独执行。
 
 ## 查看一次运行
 
 1. 打开仓库的 **Actions** 页面，选择 **Python tests**。
 2. 找到对应提交或拉取请求的运行记录。
-3. 展开某个 Python 版本的任务，查看 **Run tests** 或 **Check installed command** 日志中的错误信息。
+3. 展开某个 Python 版本的任务，查看 **Run tests**、**Check installed command** 或 **Check benchmark runner** 日志中的错误信息。
 
 本地测试通过只说明本地环境中的执行结果。工作流提交后，需要查看该提交的实际运行记录，才能确认五个云端环境是否全部通过。全部通过表示当前测试在这些环境中成立，不能替代真实项目报告和更大规模数据的验证。
 

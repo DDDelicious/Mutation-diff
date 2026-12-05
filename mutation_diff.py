@@ -9,11 +9,11 @@ from fnmatch import fnmatchcase
 import json
 from pathlib import Path
 import sys
-from typing import TypeAlias
+from typing import BinaryIO, Iterator, TypeAlias
 import xml.etree.ElementTree as ET
 
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 STATUSES = (
     "KILLED", "SURVIVED", "NO_COVERAGE", "TIMED_OUT", "NON_VIABLE",
@@ -62,53 +62,72 @@ class Comparison:
     statuses: tuple[str, ...] = ()
 
 
+def _iter_mutation_elements(stream: BinaryIO) -> Iterator[ET.Element]:
+    """Yield complete root-level records, releasing parsed XML as we go."""
+    stack: list[ET.Element] = []
+    for event, element in ET.iterparse(stream, events=("start", "end")):
+        if event == "start":
+            element.tag = element.tag.rsplit("}", 1)[-1]
+            stack.append(element)
+            if len(stack) == 1 and element.tag != "mutations":
+                raise ValueError("expected a <mutations> root element")
+            continue
+
+        direct_mutation = len(stack) == 2 and element.tag == "mutation"
+        if direct_mutation:
+            yield element
+        # Fields must remain intact until their entire direct mutation is read.
+        # Other subtrees are ignored by the format and can be released sooner.
+        inside_mutation = len(stack) >= 2 and stack[1].tag == "mutation"
+        if direct_mutation or not inside_mutation:
+            if len(stack) > 1:
+                stack[-2].remove(element)
+            element.clear()
+        stack.pop()
+
+
 def load_report(path: str | Path) -> Report:
     """Load a PIT report; reject malformed records and duplicate identities."""
     path = Path(path)
     try:
-        root = ET.parse(path).getroot()
-        # Strip namespace prefixes so default XML namespaces work as well.
-        for element in root.iter():
-            element.tag = element.tag.rsplit("}", 1)[-1]
-        if root.tag != "mutations":
-            raise ValueError("expected a <mutations> root element")
         report: Report = {}
-        for number, element in enumerate(root.findall("mutation"), start=1):
-            def required(name: str) -> str:
-                value = (element.findtext(name) or "").strip()
-                if not value:
-                    raise ValueError(f"mutation {number}: missing <{name}>")
-                return value
+        with path.open("rb") as stream:
+            for number, element in enumerate(_iter_mutation_elements(stream), start=1):
+                def required(name: str) -> str:
+                    value = (element.findtext(name) or "").strip()
+                    if not value:
+                        raise ValueError(f"mutation {number}: missing <{name}>")
+                    return value
 
-            status = element.get("status", "").strip()
-            if status not in STATUSES:
-                raise ValueError(f"mutation {number}: unknown status {status!r}")
-            index_values = element.findall("indexes/index")
-            if not index_values:
-                index_values = element.findall("index")
-            if not index_values:
-                raise ValueError(f"mutation {number}: missing mutation index")
-            try:
-                indexes = tuple(int(value.text or "") for value in index_values)
-                blocks = tuple(int(value.text or "") for value in element.findall("blocks/block"))
-                line_number = int(required("lineNumber"))
-            except ValueError as error:
-                raise ValueError(f"mutation {number}: invalid line number, index or block: {error}") from error
-            mutation = Mutation(
-                source_file=required("sourceFile"),
-                mutated_class=required("mutatedClass"),
-                mutated_method=required("mutatedMethod"),
-                method_description=required("methodDescription"),
-                line_number=line_number,
-                mutator=required("mutator"),
-                indexes=indexes,
-                blocks=blocks,
-                status=status,
-                killing_test=(element.findtext("killingTest") or "").strip(),
-            )
-            if mutation.key in report:
-                raise ValueError(f"mutation {number}: duplicate identity at {mutation.mutated_class}:{line_number}")
-            report[mutation.key] = mutation
+                status = element.get("status", "").strip()
+                if status not in STATUSES:
+                    raise ValueError(f"mutation {number}: unknown status {status!r}")
+                index_values = element.findall("indexes/index")
+                if not index_values:
+                    index_values = element.findall("index")
+                if not index_values:
+                    raise ValueError(f"mutation {number}: missing mutation index")
+                try:
+                    indexes = tuple(int(value.text or "") for value in index_values)
+                    blocks = tuple(int(value.text or "") for value in element.findall("blocks/block"))
+                    line_number = int(required("lineNumber"))
+                except ValueError as error:
+                    raise ValueError(f"mutation {number}: invalid line number, index or block: {error}") from error
+                mutation = Mutation(
+                    source_file=required("sourceFile"),
+                    mutated_class=required("mutatedClass"),
+                    mutated_method=required("mutatedMethod"),
+                    method_description=required("methodDescription"),
+                    line_number=line_number,
+                    mutator=required("mutator"),
+                    indexes=indexes,
+                    blocks=blocks,
+                    status=status,
+                    killing_test=(element.findtext("killingTest") or "").strip(),
+                )
+                if mutation.key in report:
+                    raise ValueError(f"mutation {number}: duplicate identity at {mutation.mutated_class}:{line_number}")
+                report[mutation.key] = mutation
         return report
     except (ET.ParseError, ValueError) as error:
         raise ValueError(f"{path}: {error}") from error
