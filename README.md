@@ -4,6 +4,10 @@ Compare two PIT XML reports and see what your new tests changed.
 
 一个用 Python 编写的小工具：比较两次 Java PIT 变异测试报告，把新增杀死、仍存活及其他状态变化导出为 Markdown 或 JSON。
 
+当前版本：**v0.1.1** · Python **3.10+** · MIT
+
+[安装说明](docs/installation.md) · [版本记录](CHANGELOG.md) · [实际 PIT 案例](examples/java-pit/README.md) · [性能记录](docs/performance.md)
+
 XML 解析、变异体匹配和测试验证的整理见 [学习记录](docs/learning-notes.md)。
 
 ## 它解决什么问题？
@@ -235,10 +239,11 @@ py -3 scripts/benchmark_reports.py --sizes 1000 10000 50000 --repeat 3 --output 
 
 可以提供改动前的解析器源码作基线；数据生成、校验方式、实际结果和限制见 [性能记录](docs/performance.md)。这不是完整 CLI 的峰值测量，也不是生产项目性能保证。
 
-## 接下来可以改进
+## 维护范围
 
-- 用大型真实项目验证完整比较与导出流程的内存占用。
-- 根据真实用户反馈改进安装和输出体验。
+第一版的范围是比较同一份被测源码和配置下的两份 PIT XML，提供可检查的变化清单、筛选和脚本退出码。当前功能与示例已完成，后续以修复实际问题、保持 Python 兼容性和完善必要说明为主。
+
+大型真实项目的完整流程内存测量、等价变异判断及自动生成测试不在当前版本范围内。需要反馈问题时，请附上复现命令、工具版本和可分享的最小 XML，避免提交私有项目的完整报告。
 
 ## License
 
